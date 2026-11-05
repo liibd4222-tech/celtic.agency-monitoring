@@ -129,6 +129,8 @@
   .badge.paid{background:#EFF1F5;color:var(--text-sub);}
 
   .drill-link{color:var(--steel);cursor:pointer;text-decoration:none;font-weight:600;}
+  .back-btn{display:inline-block;background:var(--navy);color:#fff;border-radius:8px;padding:8px 16px;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;}
+  .back-btn:hover{background:var(--navy-soft);text-decoration:none;}
   .drill-link:hover{text-decoration:underline;}
   .empty-note{color:var(--text-faint);font-size:12.5px;text-align:center;padding:30px 0;}
   .content-snippet{color:var(--text-sub);font-size:12.5px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -270,7 +272,7 @@
       </table>
     </div>
     <div class="panel" id="rankBranchPanel" style="display:none;">
-      <a class="drill-link" id="rankCenterBackLink">← 전체 센터</a>
+      <a class="back-btn" id="rankCenterBackLink">← 전체 센터</a>
       <h3 id="rankBranchTitle" style="margin-top:10px;">지사별 요약</h3>
       <p class="panel-sub">지사를 클릭하면 소속 대리점 상세로 이동합니다</p>
       <table class="rank-table">
@@ -288,7 +290,7 @@
       </table>
     </div>
     <div class="panel" id="rankDealerPanel" style="display:none;">
-      <a class="drill-link" id="rankBackLink">← 지사 목록</a>
+      <a class="back-btn" id="rankBackLink">← 지사 목록</a>
       <h3 id="rankDealerTitle" style="margin-top:10px;">대리점별 랭킹</h3>
       <p class="panel-sub">클릭하면 상세 내역으로 이동</p>
       <table class="rank-table">
@@ -341,7 +343,7 @@
   <!-- 상세 -->
   <div class="tab-panel" id="tab-detail">
     <div class="panel">
-      <a class="drill-link" id="detailBackLink" style="display:none;">← 전체 보기 (지사·대리점 전체)</a>
+      <a class="back-btn" id="detailBackLink" style="display:none;">← 전체 보기 (지사·대리점 전체)</a>
       <h3 style="margin-top:6px;">건별 상세 내역<span style="font-weight:400;color:var(--text-faint);font-size:12.5px;margin-left:6px;" id="detailCount"></span></h3>
       <div style="overflow-x:auto;margin-top:10px;">
       <table>
@@ -468,6 +470,7 @@ document.querySelectorAll('.tab-btn').forEach(btn=>{
     document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+    pushView();
   });
 });
 
@@ -714,6 +717,7 @@ function goToCenter(centerName){
   state.dealer = 'all';
   updateDealerOptions();
   renderAll();
+  pushView();
 }
 
 function goToBranch(branchName){
@@ -722,6 +726,7 @@ function goToBranch(branchName){
   state.dealer = 'all';
   updateDealerOptions();
   renderAll();
+  pushView();
 }
 
 function goBackFromDealer(){
@@ -731,6 +736,7 @@ function goBackFromDealer(){
   state.dealer = 'all';
   updateDealerOptions();
   renderAll();
+  pushView();
 }
 
 let centerSort = {key:'count', dir:'desc'};
@@ -867,6 +873,7 @@ document.getElementById('detailBackLink').addEventListener('click', ()=>{
     document.getElementById('fDealer').value = 'all';
     renderAll();
   }
+  pushView();
 });
 
 document.querySelectorAll('#rankCenterPanel th.sortable').forEach(th=>{
@@ -902,6 +909,7 @@ function goToConsultant(name){
   document.querySelector('.tab-btn[data-tab="detail"]').classList.add('active');
   document.getElementById('tab-detail').classList.add('active');
   renderAll();
+  pushView();
 }
 
 let consultantSort = {key:'count', dir:'desc'};
@@ -1000,6 +1008,7 @@ function renderDealerRank(data){
       document.querySelector('.tab-btn[data-tab="detail"]').classList.add('active');
       document.getElementById('tab-detail').classList.add('active');
       renderAll();
+      pushView();
     });
   });
   if(rows.length===0) tbody.innerHTML = '<tr><td colspan="5" class="empty-note">데이터가 없습니다.</td></tr>';
@@ -1053,6 +1062,29 @@ function renderDetail(data){
 }
 
 renderAll();
+
+// ---- 브라우저 뒤로가기 지원 (센터 → 지사 → 대리점 → 상세 내역) ----
+function curTab(){ const b=document.querySelector('.tab-btn.active'); return b? b.dataset.tab : 'overview'; }
+function snapView(){ return {tab:curTab(), center:rankCenterFilter, branch:state.branch, dealer:state.dealer, consultant:state.consultant}; }
+function pushView(){
+  const s = snapView();
+  if(JSON.stringify(history.state)===JSON.stringify(s)) return;
+  try{ history.pushState(s,''); }catch(e){}
+}
+function applyView(v){
+  rankCenterFilter = v.center || null;
+  state.branch = v.branch || 'all';
+  state.consultant = v.consultant || 'all';
+  document.getElementById('fBranch').value = state.branch;
+  updateDealerOptions();
+  state.dealer = v.dealer || 'all';
+  document.getElementById('fDealer').value = state.dealer;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===v.tab));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active', p.id==='tab-'+v.tab));
+  renderAll();
+}
+window.addEventListener('popstate', e=>{ applyView(e.state || {tab:'overview'}); });
+try{ history.replaceState(snapView(),''); }catch(e){}
 });
 </script>
 </body>
